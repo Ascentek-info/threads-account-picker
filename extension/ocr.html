@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>OCR 辨識帳號</title>
+<style>
+ body{font:14px 'Microsoft JhengHei UI',sans-serif;margin:14px;background:#fafafa;color:#111}
+ img{max-width:100%;border:1px solid #ccc;background:#222}
+ input{width:100%;box-sizing:border-box;padding:6px;font-size:15px;margin:4px 0}
+ button{padding:6px 12px;margin:4px 6px 4px 0;cursor:pointer}
+ #cands span{display:inline-block;border:1px solid #888;border-radius:12px;padding:2px 10px;margin:3px;cursor:pointer;background:#fff}
+ #link{color:#555;word-break:break-all;font-size:12px}
+ pre{white-space:pre-wrap;background:#eee;padding:6px;max-height:110px;overflow:auto}
+</style></head>
+<body>
+<div id="status">辨識中…(第一次約需數秒)</div>
+<img id="crop">
+<div id="cands"></div>
+<input id="handle" placeholder="帳號(可手動修正)">
+<div id="link"></div>
+<button id="open">開啟個人頁</button><button id="copy">複製連結</button>
+<pre id="raw"></pre>
+<script src="lib/tesseract.min.js"></script>
+<script src="ocr.js"></script>
+</body></html>

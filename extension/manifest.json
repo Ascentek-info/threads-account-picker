@@ -1,0 +1,12 @@
+﻿{
+  "manifest_version": 3,
+  "name": "Threads 帳號查看助手",
+  "version": "2.0",
+  "description": "點工具列圖示後圈選畫面上的帳號,辨識出帳號並提供個人頁連結。",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "action": { "default_title": "圈選 Threads 帳號" },
+  "background": { "service_worker": "background.js" },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
+}
