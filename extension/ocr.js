@@ -67,9 +67,9 @@ $('open').onclick = async () => {
   let left = 10;
   const tick = () => { $('open').textContent = `已開啟,${left} 秒後關閉此視窗…`; };
   tick();
-  closeTimer = setInterval(async () => {
+  closeTimer = setInterval(() => {
     left--;
-    if (left <= 0) { clearInterval(closeTimer); const w = await chrome.windows.getCurrent(); chrome.windows.remove(w.id); }
+    if (left <= 0) { clearInterval(closeTimer); chrome.runtime.sendMessage({ type: 'closeSelf' }); }
     else tick();
   }, 1000);
 };

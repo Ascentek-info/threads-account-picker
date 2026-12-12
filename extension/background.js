@@ -25,22 +25,35 @@ async function showOcrWindow() {
   await chrome.storage.session.set({ ocrWin: w.id });
 }
 
+// 找出「一般瀏覽器視窗」:優先用發出請求的分頁所在視窗,其次用圈選當下記住的視窗,最後任一一般視窗
+async function mainWindowId(opener) {
+  const wins = (await chrome.windows.getAll()).filter(w => w.type === 'normal');
+  const ids = wins.map(w => w.id);
+  if (opener && ids.includes(opener.windowId)) return opener.windowId;
+  const { srcWin } = await chrome.storage.session.get('srcWin');
+  if (ids.includes(srcWin)) return srcWin;
+  return (wins.find(w => w.focused) || wins[0] || {}).id;
+}
+
 // 在使用者原本的瀏覽器視窗開啟個人頁
 async function peek(url, opener) {
   if (!/^https:\/\/www\.threads\.(com|net)\/@[A-Za-z0-9._]+\/?$/.test(url)) return;
-  const win = await chrome.windows.getLastFocused({ windowTypes: ['normal'] });
-  const props = { url, windowId: win.id, active: true };
-  if (opener && opener.windowId === win.id) { props.openerTabId = opener.id; }
+  const winId = await mainWindowId(opener);
+  const props = { url, active: true };
+  if (winId != null) props.windowId = winId;   // 沒有一般視窗時,交給瀏覽器自己決定
+  if (opener && opener.windowId === winId) props.openerTabId = opener.id;
   await chrome.tabs.create(props);
+  if (winId != null) chrome.windows.update(winId, { focused: true });
 }
 
 // select.js 圈選完成後要求 OCR:截取可見分頁,交給 OCR 視窗辨識
 chrome.runtime.onMessage.addListener((msg, sender) => {
   if (msg.type === 'peek') { peek(msg.url, sender.tab); return; }
+  if (msg.type === 'closeSelf' && sender.tab) { chrome.windows.remove(sender.tab.windowId).catch(() => {}); return; }
   if (msg.type !== 'ocr' || !sender.tab) return;
   (async () => {
     const dataUrl = await chrome.tabs.captureVisibleTab(sender.tab.windowId, { format: 'png' });
-    await chrome.storage.session.set({ pending: { dataUrl, rect: msg.rect, dpr: msg.dpr } });
+    await chrome.storage.session.set({ pending: { dataUrl, rect: msg.rect, dpr: msg.dpr }, srcWin: sender.tab.windowId });
     await showOcrWindow();
   })();
 });
