@@ -55,5 +55,7 @@ function updateLink() {
 })().catch(e => { $('status').textContent = '辨識失敗:' + e.message; });
 
 $('handle').addEventListener('input', updateLink);
-$('open').onclick = () => { if ($('link').textContent) window.open($('link').textContent, '_blank'); };
+chrome.storage.local.get('autoClose').then(v => { $('auto').checked = v.autoClose !== false; });
+$('auto').onchange = () => chrome.storage.local.set({ autoClose: $('auto').checked });
+$('open').onclick = () => { if ($('link').textContent) chrome.runtime.sendMessage({ type: 'peek', url: $('link').textContent }); };
 $('copy').onclick = () => navigator.clipboard.writeText($('link').textContent);

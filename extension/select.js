@@ -65,8 +65,15 @@
       a.href = `${location.origin}/@${h}`; a.target = '_blank'; a.rel = 'noopener';
       a.textContent = `@${h} → ${a.href}`;
       css(a, { display: 'block', color: '#0a58ca', margin: '3px 0' });
+      a.addEventListener('click', e => { e.preventDefault(); chrome.runtime.sendMessage({ type: 'peek', url: a.href }); });
       panel.appendChild(a);
     });
+    const lab = document.createElement('label'); css(lab, { display: 'block', marginTop: '6px', fontSize: '13px', cursor: 'pointer' });
+    const cbx = document.createElement('input'); cbx.type = 'checkbox'; cbx.style.marginRight = '4px';
+    chrome.storage.local.get('autoClose').then(v => { cbx.checked = v.autoClose !== false; });
+    cbx.onchange = () => chrome.storage.local.set({ autoClose: cbx.checked });
+    lab.append(cbx, '開啟的個人頁 10 秒後自動關閉');
+    panel.appendChild(lab);
     const row = document.createElement('div'); css(row, { marginTop: '8px', display: 'flex', gap: '8px' });
     const mk = (t, fn) => { const b = document.createElement('button'); b.textContent = t; css(b, { padding: '3px 10px', cursor: 'pointer' }); b.onclick = fn; return b; };
     row.append(

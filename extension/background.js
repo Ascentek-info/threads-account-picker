@@ -25,8 +25,20 @@ async function showOcrWindow() {
   await chrome.storage.session.set({ ocrWin: w.id });
 }
 
+// 開啟個人頁;若勾選「自動關閉」,10 秒後關掉該分頁
+async function peek(url, opener) {
+  if (!/^https:\/\/www\.threads\.(com|net)\/@[A-Za-z0-9._]+\/?$/.test(url)) return;
+  const { autoClose = true } = await chrome.storage.local.get('autoClose');
+  const win = await chrome.windows.getLastFocused({ windowTypes: ['normal'] });
+  const props = { url, windowId: win.id, active: true };
+  if (opener && opener.windowId === win.id) { props.openerTabId = opener.id; }
+  const tab = await chrome.tabs.create(props);
+  if (autoClose) setTimeout(() => chrome.tabs.remove(tab.id).catch(() => {}), 10000);
+}
+
 // select.js 圈選完成後要求 OCR:截取可見分頁,交給 OCR 視窗辨識
 chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (msg.type === 'peek') { peek(msg.url, sender.tab); return; }
   if (msg.type !== 'ocr' || !sender.tab) return;
   (async () => {
     const dataUrl = await chrome.tabs.captureVisibleTab(sender.tab.windowId, { format: 'png' });
