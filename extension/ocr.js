@@ -1,4 +1,4 @@
-﻿const $ = id => document.getElementById(id);
+const $ = id => document.getElementById(id);
 
 function candidates(text) {
   const out = [];
@@ -11,9 +11,22 @@ function candidates(text) {
   }
   // OCR 常吃掉底線:「帳號 · 時間」前的相鄰詞,補上用 _ / . 串起來的候選並排最前
   const head = text.split(/[·•]/)[0].trim();
-  const parts = head.split(/\s+/).filter(p => /^[A-Za-z0-9._]+$/.test(p));
+  let parts = head.split(/\s+/).filter(p => /^[A-Za-z0-9._]+$/.test(p));
+  while (parts.length && parts[0].length === 1) parts.shift();                     // 大頭貼常被讀成單一字元雜訊
+  const time = parts.findIndex((p, i) => i > 0 && /^\d{1,2}[smhdw]?$/.test(p));   // 後面的時間不要串進帳號
+  if (time > 0) parts = parts.slice(0, time);
   const joined = parts.length >= 2 && parts.length <= 4 ? [parts.join('_'), parts.join('.')] : [];
   return [...new Set([...joined, ...out])];
+}
+
+// 帳號是深色粗字,「6分鐘」這類時間是淺灰字:以兩者之間的亮度切開,只留深色字(輸入需為淺底深字)
+function dropGreyText(px) {
+  const hist = new Array(256).fill(0), n = px.length / 4;
+  const lum = i => Math.round((px[i] + px[i + 1] + px[i + 2]) / 3);
+  for (let i = 0; i < px.length; i += 4) hist[lum(i)]++;
+  const pct = q => { let c = 0; for (let v = 0; v < 256; v++) { c += hist[v]; if (c >= n * q) return v; } return 255; };
+  const dark = pct(0.01), bg = pct(0.6), thr = dark + (bg - dark) * 0.42;
+  for (let i = 0; i < px.length; i += 4) px[i] = px[i + 1] = px[i + 2] = lum(i) < thr ? 0 : 255;
 }
 
 function updateLink() {
@@ -44,10 +57,15 @@ function updateLink() {
   const worker = await Tesseract.createWorker('eng', 1, {
     workerPath: base + 'worker.min.js', corePath: base, langPath: base, workerBlobURL: false, gzip: true,
   });
-  const { data } = await worker.recognize(cv);
+  // 先用濾掉灰色時間字的版本辨識;沒有結果才退回原圖
+  const clean = document.createElement('canvas'); clean.width = cv.width; clean.height = cv.height;
+  const cctx = clean.getContext('2d'); cctx.drawImage(cv, 0, 0);
+  const cd = cctx.getImageData(0, 0, clean.width, clean.height); dropGreyText(cd.data); cctx.putImageData(cd, 0, 0);
+  let { data } = await worker.recognize(clean);
+  let cs = candidates(data.text.replace(/\n/g, ' '));
+  if (!cs.length) { ({ data } = await worker.recognize(cv)); cs = candidates(data.text.replace(/\n/g, ' ')); }
   await worker.terminate();
   $('raw').textContent = data.text.trim() || '(沒有辨識到文字)';
-  const cs = candidates(data.text.replace(/\n/g, ' '));
   $('status').textContent = cs.length ? '點選候選帳號,或手動修正(0/O、l/I 容易混淆):' : '沒辨識到帳號,請手動輸入或換個範圍重框';
   cs.forEach(c => { const sp = document.createElement('span'); sp.textContent = c; sp.onclick = () => { $('handle').value = c; updateLink(); }; $('cands').appendChild(sp); });
   if (cs.length) $('handle').value = cs[0];
