@@ -11,8 +11,13 @@ function candidates(text) {
   }
   // OCR 常吃掉底線:「帳號 · 時間」前的相鄰詞,補上用 _ / . 串起來的候選並排最前
   const head = text.split(/[·•]/)[0].trim();
-  let parts = head.split(/\s+/).filter(p => /^[A-Za-z0-9._]+$/.test(p));
-  while (parts.length && parts[0].length === 1) parts.shift();                     // 大頭貼常被讀成單一字元雜訊
+  // 只串「開頭緊鄰」的詞:遇到藍勾勾、> 主題標籤等符號就停,後面的字不屬於帳號
+  const tokens = head.split(/\s+/), isWord = p => /^[A-Za-z0-9._]+$/.test(p);
+  let start = 0;
+  while (start < tokens.length && (!isWord(tokens[start]) || tokens[start].length === 1)) start++;   // 略過大頭貼雜訊
+  let end = start;
+  while (end < tokens.length && isWord(tokens[end])) end++;
+  let parts = tokens.slice(start, end);
   const time = parts.findIndex((p, i) => i > 0 && /^\d{1,2}[smhdw]?$/.test(p));   // 後面的時間不要串進帳號
   if (time > 0) parts = parts.slice(0, time);
   const joined = parts.length >= 2 && parts.length <= 4 ? [parts.join('_'), parts.join('.')] : [];
