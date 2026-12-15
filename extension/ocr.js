@@ -10,7 +10,8 @@ function candidates(text) {
     if (/^[A-Za-z0-9._]{3,30}$/.test(w) && /[A-Za-z]/.test(w) && !/^\d+[smhdw]$/.test(w) && !stop.includes(w.toLowerCase())) out.push(w);
   }
   // OCR 常吃掉底線:「帳號 · 時間」前的相鄰詞,補上用 _ / . 串起來的候選並排最前
-  const head = text.split(/[·•]/)[0].trim();
+  const firstLine = text.split('\n').find(l => /[A-Za-z0-9]{2}/.test(l)) || '';   // 只串同一行,不跨行
+  const head = firstLine.split(/[·•]/)[0].trim();
   // 只串「開頭緊鄰」的詞:遇到藍勾勾、> 主題標籤等符號就停,後面的字不屬於帳號
   const tokens = head.split(/\s+/), isWord = p => /^[A-Za-z0-9._]+$/.test(p);
   let start = 0;
@@ -67,8 +68,8 @@ function updateLink() {
   const cctx = clean.getContext('2d'); cctx.drawImage(cv, 0, 0);
   const cd = cctx.getImageData(0, 0, clean.width, clean.height); dropGreyText(cd.data); cctx.putImageData(cd, 0, 0);
   let { data } = await worker.recognize(clean);
-  let cs = candidates(data.text.replace(/\n/g, ' '));
-  if (!cs.length) { ({ data } = await worker.recognize(cv)); cs = candidates(data.text.replace(/\n/g, ' ')); }
+  let cs = candidates(data.text);
+  if (!cs.length) { ({ data } = await worker.recognize(cv)); cs = candidates(data.text); }
   await worker.terminate();
   $('raw').textContent = data.text.trim() || '(沒有辨識到文字)';
   $('status').textContent = cs.length ? '點選候選帳號,或手動修正(0/O、l/I 容易混淆):' : '沒辨識到帳號,請手動輸入或換個範圍重框';
